@@ -10,15 +10,23 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-type AlumniRepository struct {
+type AlumniRepository interface {
+	GetAllAlumni(ctx context.Context) ([]model.Alumni, error)
+	FindByID(ctx context.Context, id primitive.ObjectID) (*model.Alumni, error)
+	Create(ctx context.Context, alum *model.Alumni) error
+	Update(ctx context.Context, id primitive.ObjectID, alum *model.Alumni) error
+	Delete(ctx context.Context, id primitive.ObjectID) error
+}
+
+type alumniRepository struct {
 	Col *mongo.Collection
 }
 
-func NewAlumniRepository(db *mongo.Database) *AlumniRepository {
-	return &AlumniRepository{Col: db.Collection("alumni")}
+func NewAlumniRepository(db *mongo.Database) AlumniRepository {
+	return &alumniRepository{Col: db.Collection("alumni")}
 }
 
-func (r *AlumniRepository) GetAllAlumni(ctx context.Context) ([]model.Alumni, error) {
+func (r *alumniRepository) GetAllAlumni(ctx context.Context) ([]model.Alumni, error) {
 	// Buat slice untuk menampung semua data alumni
 	var alumniList []model.Alumni
 
@@ -46,20 +54,20 @@ func (r *AlumniRepository) GetAllAlumni(ctx context.Context) ([]model.Alumni, er
 	return alumniList, nil
 }
 
-func (r *AlumniRepository) FindByID(ctx context.Context, id primitive.ObjectID) (*model.Alumni, error) {
+func (r *alumniRepository) FindByID(ctx context.Context, id primitive.ObjectID) (*model.Alumni, error) {
 	var a model.Alumni
 	err := r.Col.FindOne(ctx, bson.M{"_id": id}).Decode(&a)
 	return &a, err
 }
 
-func (r *AlumniRepository) Create(ctx context.Context, alum *model.Alumni) error {
-	alum.ID = primitive.NewObjectID()
-	alum.CreatedAt = time.Now().Unix()
-	_, err := r.Col.InsertOne(ctx, alum)
+func (r *alumniRepository) Create(ctx context.Context, alumni *model.Alumni) error {
+	alumni.ID = primitive.NewObjectID()
+	alumni.CreatedAt = time.Now().Unix()
+	_, err := r.Col.InsertOne(ctx, alumni)
 	return err
 }
 
-func (r *AlumniRepository) Update(ctx context.Context, id primitive.ObjectID, alum *model.Alumni) error {
+func (r *alumniRepository) Update(ctx context.Context, id primitive.ObjectID, alum *model.Alumni) error {
 	update := bson.M{
 		"$set": bson.M{
 			"nim":        alum.NIM,
@@ -73,7 +81,7 @@ func (r *AlumniRepository) Update(ctx context.Context, id primitive.ObjectID, al
 	return err
 }
 
-func (r *AlumniRepository) Delete(ctx context.Context, id primitive.ObjectID) error {
+func (r *alumniRepository) Delete(ctx context.Context, id primitive.ObjectID) error {
 	// Filter berdasarkan _id
 	filter := bson.M{"_id": id}
 

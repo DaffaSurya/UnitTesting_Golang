@@ -176,7 +176,7 @@ func (s *FileService) UploadCertificate(c *gin.Context) {
 	c.SaveUploadedFile(file, filePath)
 
 	objID, _ := primitive.ObjectIDFromHex(targetUserID)
-	upload := model.Files{ 
+	upload := model.Files{
 		ID:          primitive.NewObjectID(),
 		UserID:      objID,
 		Type:        "certificate",

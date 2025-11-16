@@ -9,15 +9,24 @@ import (
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-type PekerjaanRepository struct {
+type PekerjaanRepository interface {
+	Create(ctx context.Context, p *model.Pekerjaan) error
+	GetAllPekerjaan(ctx context.Context) ([]model.Pekerjaan, error)
+	FindByAlumniID(ctx context.Context, alumniID primitive.ObjectID)([]model.Pekerjaan, error)
+	FindByID(ctx context.Context, id primitive.ObjectID)(*model.Pekerjaan, error)
+	Update(ctx context.Context, id primitive.ObjectID, update bson.M) error
+	Delete(ctx context.Context, id primitive.ObjectID) error
+}
+
+type pekerjaanRepository struct {
 	Col *mongo.Collection
 }
 
-func NewPekerjaanRepository(db *mongo.Database) *PekerjaanRepository {
-	return &PekerjaanRepository{Col: db.Collection("pekerjaan_alumni")}
+func NewPekerjaanRepository(db *mongo.Database) PekerjaanRepository {
+	return &pekerjaanRepository{Col: db.Collection("pekerjaan_alumni")}
 }
 
-func (r *PekerjaanRepository) GetAllPekerjaan(ctx context.Context) ([]model.Pekerjaan, error) {
+func (r *pekerjaanRepository) GetAllPekerjaan(ctx context.Context) ([]model.Pekerjaan, error) {
 	var results []model.Pekerjaan
 	cursor, err := r.Col.Find(ctx, bson.M{})
 	if err != nil {
@@ -35,15 +44,14 @@ func (r *PekerjaanRepository) GetAllPekerjaan(ctx context.Context) ([]model.Peke
 	return results, cursor.Err()
 }
 
-
 // Create pekerjaan
-func (r *PekerjaanRepository) Create(ctx context.Context, p *model.Pekerjaan) error {
+func (r *pekerjaanRepository) Create(ctx context.Context, p *model.Pekerjaan) error {
 	p.ID = primitive.NewObjectID()
 	_, err := r.Col.InsertOne(ctx, p)
 	return err
 }
 
-func (r *PekerjaanRepository) FindByAlumniID(ctx context.Context, alumniID primitive.ObjectID) ([]model.Pekerjaan, error) {
+func (r *pekerjaanRepository) FindByAlumniID(ctx context.Context, alumniID primitive.ObjectID) ([]model.Pekerjaan, error) {
 	var results []model.Pekerjaan
 	cursor, err := r.Col.Find(ctx, bson.M{"alumni_id": alumniID})
 	if err != nil {
@@ -61,9 +69,8 @@ func (r *PekerjaanRepository) FindByAlumniID(ctx context.Context, alumniID primi
 	return results, cursor.Err()
 }
 
-
 // Get Pekerjaan By ID
-func (r *PekerjaanRepository) FindByID(ctx context.Context, id primitive.ObjectID) (*model.Pekerjaan, error) {
+func (r *pekerjaanRepository) FindByID(ctx context.Context, id primitive.ObjectID) (*model.Pekerjaan, error) {
 	var pekerjaan model.Pekerjaan
 
 	err := r.Col.FindOne(ctx, bson.M{"_id": id}).Decode(&pekerjaan)
@@ -74,15 +81,14 @@ func (r *PekerjaanRepository) FindByID(ctx context.Context, id primitive.ObjectI
 	return &pekerjaan, nil
 }
 
-
 // Update pekerjaan
-func (r *PekerjaanRepository) Update(ctx context.Context, id primitive.ObjectID, update bson.M) error {
+func (r *pekerjaanRepository) Update(ctx context.Context, id primitive.ObjectID, update bson.M) error {
 	_, err := r.Col.UpdateByID(ctx, id, bson.M{"$set": update})
 	return err
 }
 
 // Delete pekerjaan
-func (r *PekerjaanRepository) Delete(ctx context.Context, id primitive.ObjectID) error {
+func (r *pekerjaanRepository) Delete(ctx context.Context, id primitive.ObjectID) error {
 	_, err := r.Col.DeleteOne(ctx, bson.M{"_id": id})
 	return err
 }
